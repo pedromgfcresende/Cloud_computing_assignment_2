@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recipe Finder - Diet App</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #fafafa;
+    color: #333;
+    margin: 0;
+  }
+  header {
+    background: #226620;
+    padding: 1rem 2rem;
+  }
+  nav a {
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+    margin-right: 1rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+  }
+  nav a:hover,
+  nav a:focus {
+    background-color: #37A135;
+    outline: none;
+  }
+  nav a.active {
+    background-color: #37A135;
+  }
+  main {
+    max-width: 700px;
+    margin: 3rem auto;
+    padding: 0 1rem;
+  }
+  h1 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+  form {
+    background: white;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  label {
+    font-weight: 600;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    margin-bottom: 1rem;
+  }
+  button {
+    background-color: #37A135;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
+  button:hover,
+  button:focus {
+    background-color: #149e87;
+    outline: none;
+  }
+  #recipes {
+    margin-top: 2rem;
+    background: #e8f6f3;
+    padding: 1rem;
+    border-radius: 6px;
+    color: #2c3e50;
+  }
+  #recipes ul {
+    list-style: disc inside;
+  }
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="Primary navigation">
+    <a href="/" tabindex="1">Home</a>
+    <a href="/nutrition" tabindex="2">Nutritional Description</a>
+    <a href="/recipes" class="active" tabindex="3">Recipe Finder</a>
+    <a href="/log" tabindex="4">Food Log & Calories</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Recipe Finder</h1>
+  <form id="recipe-form" aria-label="Recipe finder form">
+    <label for="ingredients-input">Enter Ingredients (comma separated):</label>
+    <input type="text" id="ingredients-input" name="ingredients_input" placeholder="e.g., chicken, tomato, garlic" required aria-required="true" autocomplete="off" />
+    <button type="submit">Find Recipes</button>
+  </form>
+  <div id="recipes" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<script>
+  const form = document.getElementById('recipe-form');
+  const recipesDiv = document.getElementById('recipes');
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const ingredients = form['ingredients_input'].value.trim();
+    if (!ingredients) return;
+
+    recipesDiv.textContent = "Searching for recipes...";
+
+    try {
+      const response = await fetch('/recipes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ ingredients_input: ingredients })
+      });
+
+      if (!response.ok) throw new Error('Network response was not ok');
+
+      const data = await response.json();
+
+      if (data.recipes && data.recipes.length > 0) {
+        const listHTML = data.recipes.map(r => `<li>${r.title}</li>`).join('');
+        recipesDiv.innerHTML = `<p>Recipes found:</p><ul>${listHTML}</ul>`;
+      } else if (data.error) {
+        recipesDiv.textContent = `Error: ${data.error}`;
+      } else {
+        recipesDiv.textContent = 'No recipes found.';
+      }
+    } catch (error) {
+      console.error(error);
+      recipesDiv.textContent = "Failed to find recipes. Please try again.";
+    }
+  });
+</script>
+
+</body>
+</html>
